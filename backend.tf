@@ -21,7 +21,7 @@
 
 terraform {
   backend "s3" {
-    bucket       = "tbxkit-tofu-state" # created via wrangler r2 bucket create, 2026-10-18
+    bucket       = "tbxkit-tofu-state"    # created via wrangler r2 bucket create, 2026-10-18
     key          = "org-state-v2.tfstate" # v1 was encrypted with a passphrase we no longer have
     region       = "auto"
     use_lockfile = true
