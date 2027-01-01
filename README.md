@@ -54,10 +54,15 @@ both environments.
 |---|---|---|
 | `TBXKIT_APP_CLIENT_ID` | variable, `plan` and `apply` | Client ID of the app |
 | `TBXKIT_APP_PRIVATE_KEY` | secret, `plan` and `apply` | Private key of the app |
-| `TOFU_STATE_PASSPHRASE` | repo secret | Encrypts state and plan files. Keep a copy in a password manager |
+| `TOFU_STATE_PASSPHRASE` | repo secret | Encrypts state and plan files. Keep a copy in a password manager, GitHub never shows it again |
 | `R2_ENDPOINT` | repo secret | `https://<account-id>.r2.cloudflarestorage.com` |
 | `R2_READ_*` | repo secrets | R2 token for the `tbxkit-tofu-state` bucket |
 | `R2_WRITE_*` | secrets, `apply` | The same R2 token, see `backend.tf` |
+
+**Lost the passphrase?** The state only holds imported settings, so it can be
+rebuilt: set a new `TOFU_STATE_PASSPHRASE`, change `key` in `backend.tf` to a name
+that isn't in use, and merge. The plan should show only imports and nothing to
+add or destroy. Keep the `import` blocks for this.
 
 Both environments only accept `main`; `apply` also needs approval. They were
 created through the API and are not managed here. `scripts/bootstrap-secrets.ps1`
