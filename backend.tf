@@ -14,7 +14,7 @@
 #
 # Matching hephaistos-rs/org-state: one R2 API token (Object Read &
 # Write), reused for both R2_READ_* and R2_WRITE_* secrets. This means
-# the PR 'plan' job's credential can technically also write to the state
+# the 'plan' job's credential can technically also write to the state
 # bucket, not just read it -- an accepted trade-off for simplicity, same
 # as hephaistos-rs. Swapping the repo-level pair for a genuinely
 # Object-Read-only token tightens this later without any code change.

@@ -69,10 +69,6 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host ""
 Write-Host "--- Repo secrets (used by 'plan' on PRs) ---" -ForegroundColor Magenta
 
-Set-GhSecret -Name "GH_READ_TOKEN" -Level "repo" `
-    -What "Fine-grained GitHub PAT, read-only. Used by the PR 'plan' job to read live repo settings." `
-    -Where "github.com -> Settings -> Developer settings -> Fine-grained tokens -> Generate new token. Resource owner: tbxkit. Repository access: All repositories (current and future). Permissions: Administration = Read-only, Metadata = Read-only."
-
 Set-GhSecret -Name "R2_READ_ACCESS_KEY_ID" -Level "repo" `
     -What "Access key ID for the R2 API token (Object Read & Write). Same value goes into R2_WRITE_ACCESS_KEY_ID below -- one token, reused, matching hephaistos-rs/org-state. See backend.tf for the trade-off." `
     -Where "Cloudflare dashboard -> R2 -> Manage API tokens -> Create API token. Permissions: Object Read & Write. Scope to the 'tbxkit-tofu-state' bucket specifically, not account-wide, if the dashboard offers that option."
@@ -87,10 +83,6 @@ Write-Host "If either is missing, set it the same way as the others above (repo 
 
 Write-Host ""
 Write-Host "--- `"apply`" environment secrets (only the gated apply job, requires your approval) ---" -ForegroundColor Magenta
-
-Set-GhSecret -Name "GH_APPLY_TOKEN" -Level "environment" `
-    -What "Fine-grained GitHub PAT, read+write. Used by the 'apply' job on main to actually change repo settings." `
-    -Where "Same place as GH_READ_TOKEN, a SEPARATE token. Resource owner: tbxkit. Repository access: All repositories (current and future). Permissions: Administration = Read and write, Metadata = Read-only."
 
 Set-GhSecret -Name "R2_WRITE_ACCESS_KEY_ID" -Level "environment" `
     -What "Same R2 API token's access key ID as R2_READ_ACCESS_KEY_ID above -- paste the identical value here." `

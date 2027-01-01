@@ -10,6 +10,8 @@ resource "github_repository" "template" {
   # set one on GitHub first, then fill this in.
   visibility = "public"
 
+  homepage_url = "https://project-tjc6e.vercel.app"
+
   topics = [] # live repo has no topics set
 
   has_issues      = true
