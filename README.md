@@ -26,52 +26,42 @@ protection to every repository and removes the `import` blocks (once
 applied, state remembers what it created, so there's nothing left to
 import).
 
-## Bootstrap (do this once, before the first real `tofu plan`)
+## CI
 
-1. **Create the R2 bucket.** `backend.tf` currently points at a
-   placeholder bucket name, `tbxkit-tofu-state` — create (or rename to)
-   whatever bucket you actually want, and update `backend.tf` to match.
-2. **R2 API token.** Needs Object Read & Write on that bucket. Set:
-   ```
-   AWS_ENDPOINT_URL_S3=https://<account-id>.r2.cloudflarestorage.com
-   AWS_ACCESS_KEY_ID=<R2 token access key>
-   AWS_SECRET_ACCESS_KEY=<R2 token secret>
-   ```
-3. **GitHub token.** `providers.tf` takes no committed credentials — the
-   provider resolves a token from `GITHUB_TOKEN`, a GitHub App, or
-   `gh auth token` (see hephaistos-rs's pattern). For local use, an
-   authenticated `gh` CLI with at least the `repo` scope is enough (you
-   already have this — same token this survey used). Needs
-   Administration **read** (read-only is enough until PR 2 needs write).
-4. **State passphrase.** Set `TF_VAR_state_passphrase` to a passphrase of
-   16+ characters, kept in a password manager. Lose it and the state
-   becomes unreadable.
-5. **Run the first plan:**
-   ```bash
-   tofu init
-   tofu fmt -check
-   tofu validate
-   tofu plan -lock=false
-   ```
-   This plan **must show only imports** — `0 to add, 0 to change, 0 to
-   destroy`. If it shows a real change, something in one of the `.tf`
-   files doesn't match live GitHub; fix the file, not the expectation.
-6. Once the plan is clean, apply it (locally this first time, since there's
-   no CI yet): `tofu apply`. After this, the `import` blocks can be
-   removed in a follow-up — state remembers what it adopted.
+`.github/workflows/tofu.yml`:
 
-## Before the bootstrap: what was validated instead
+- **Every PR:** allowlist, `fmt` and `validate`. No credentials.
+- **After merging to `main`:** `plan` runs with a read-only token and shows
+  the result in the run summary. If there are changes, `apply` waits for
+  Damian's approval and then applies exactly that plan.
 
-No backend or token was available while writing this PR, so only
-backend-free checks ran:
-```bash
-tofu init -backend=false
-tofu fmt -check
-tofu validate
-```
-No `tofu plan` was run — there's no backend configured yet and no R2
-credentials in this environment. See the PR description for the actual
-output.
+The plan is not on the PR on purpose. Producing it needs the app's private
+key, and a PR can change the workflow that would use it. Nothing changes on
+GitHub until `apply` is approved, so read the plan there first.
+
+`plan` fails if a `github_repository` would be destroyed or replaced. Do that
+by hand, after review.
+
+## Credentials
+
+GitHub access goes through the `tbxkit` GitHub App (Administration: read and
+write, all repositories). Each run gets its own token, valid for an hour at
+most, so there is nothing to renew. The private key does not expire; if it
+leaks, generate a new one in the app settings, delete the old one and update
+both environments.
+
+| Name | Where | What |
+|---|---|---|
+| `TBXKIT_APP_CLIENT_ID` | variable, `plan` and `apply` | Client ID of the app |
+| `TBXKIT_APP_PRIVATE_KEY` | secret, `plan` and `apply` | Private key of the app |
+| `TOFU_STATE_PASSPHRASE` | repo secret | Encrypts state and plan files. Keep a copy in a password manager |
+| `R2_ENDPOINT` | repo secret | `https://<account-id>.r2.cloudflarestorage.com` |
+| `R2_READ_*` | repo secrets | R2 token for the `tbxkit-tofu-state` bucket |
+| `R2_WRITE_*` | secrets, `apply` | The same R2 token, see `backend.tf` |
+
+Both environments only accept `main`; `apply` also needs approval. They were
+created through the API and are not managed here. `scripts/bootstrap-secrets.ps1`
+sets the R2 values.
 
 ## Follow-up (PR 2)
 
@@ -80,8 +70,6 @@ Once this PR is applied and the import blocks are removed:
   review requirements — none of hephaistos-rs's transfer).
 - Add a `default-branch` `github_repository_ruleset` to every repository,
   computed from the above, same as hephaistos-rs.
-- Add CI (`plan`/`apply` workflows) so applies happen on merge instead of
-  locally.
 
 ## Adding a new repository later
 
